@@ -12,7 +12,9 @@
   - サンプル間段差の最大値が 0.075 超
   - かつ前後20ms以内に段差 0.045 超が2つ以上ある（単発の歯擦音を除外）
   - 50ms以内の段差は1か所としてまとめる
-  - 段差が40個を超える密集クラスタは歯擦音とみなして直さない
+  - 段差が40個を超える密集クラスタは歯擦音とみなして直さない。
+    ただし最大段差0.15超の大きな段差だけは、密集の中でも直す
+    （開始直後の大きなノイズが密集扱いで素通りしたため、2026-12-30追加）
 
 修復方法（既定 --method ar）:
   検出箇所の各段差の前後0.35msだけを置き換える。周囲60msの声から
@@ -87,7 +89,11 @@ def find_events(chans, sr, threshold):
         near = [i for i in c if abs(i - c[0]) <= sr * 0.02]
         if peak > threshold and len(near) >= 2:
             if len(c) > 40:
-                skipped.append((c, peak))  # 密集＝歯擦音の可能性
+                big = [i for i in c if diffs[i] > 0.15]
+                if big:
+                    events.append((big, peak))  # 密集でも大きな段差だけ直す
+                else:
+                    skipped.append((c, peak))  # 密集＝歯擦音の可能性
             else:
                 events.append((c, peak))
     return events, skipped
